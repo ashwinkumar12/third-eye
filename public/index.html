@@ -32,6 +32,12 @@
         <button type="button" data-lang="bn" lang="bn">বাংলা</button>
       </div>
 
+      <figure class="camera-frame">
+        <video id="camera" playsinline muted aria-hidden="true"></video>
+        <canvas id="overlay" aria-hidden="true"></canvas>
+        <figcaption>Camera view for sighted helpers. Frames are never stored.</figcaption>
+      </figure>
+
       <button id="talk-button" class="talk-button" type="button" aria-describedby="message">
         <span class="talk-label">Tap to talk</span>
         <span id="message" class="message" aria-live="off">Say “Third Eye” anytime.</span>
@@ -39,11 +45,8 @@
 
       <p id="heard" class="heard"></p>
 
-      <figure class="camera-frame">
-        <video id="camera" playsinline muted aria-hidden="true"></video>
-        <canvas id="overlay" aria-hidden="true"></canvas>
-        <figcaption>Camera view for sighted helpers. Frames are never stored.</figcaption>
-      </figure>
+      <button id="walk-toggle" class="walk-toggle" type="button">Start walking mode</button>
+
 
       <p id="key-notice" class="notice" hidden>
         Vision key not set: hazard alerts work on the phone. Reading signs needs <code>ANTHROPIC_API_KEY</code>.

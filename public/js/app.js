@@ -30,6 +30,7 @@ const ui = {
   video: $("camera"),
   overlay: $("overlay"),
   typedForm: $("typed-form"),
+  walkToggle: $("walk-toggle"),
   typedInput: $("typed-input"),
   keyNotice: $("key-notice"),
   unsupported: $("unsupported"),
@@ -77,12 +78,17 @@ async function begin() {
   refreshHealth();
   if (!listener.supported) ui.unsupported.hidden = false;
 
+  // Camera and hazard model start right away, so the preview shows while the language is chosen.
+  const cameraReady = ensureCamera();
+  hazards.load().catch((error) => console.warn(error));
+
   if (state.phase === "chooseLanguage") {
     ui.languages.hidden = false;
     sayKey("welcome");
   } else {
     applyLanguage(state.lang);
     sayKey("ready");
+    if (await cameraReady) startWalking();
   }
   updateStatus();
 }
@@ -101,6 +107,7 @@ function chooseLanguage(code) {
   ui.languages.hidden = true;
   sayKey("langSet");
   sayKey("intro");
+  if (!state.walking) startWalking(); // no extra command needed to begin
   updateStatus();
 }
 
@@ -277,6 +284,7 @@ async function startWalking({ announce = true } = {}) {
   state.walking = true;
   updateStatus();
   requestWakeLock();
+  ui.walkToggle.textContent = "Pause walking mode";
   if (announce) sayKey("walkOn");
 
   if (!hazards.model) {
@@ -296,10 +304,10 @@ function stopWalking() {
   state.quiet = false;
   navigator_.cancel();
   hazards.stop();
-  camera.stop();
   clearOverlay();
   state.wakeLock?.release().catch(() => {});
   state.wakeLock = null;
+  ui.walkToggle.textContent = "Start walking mode";
   updateStatus();
   sayKey("walkOff");
 }
@@ -442,7 +450,7 @@ window.addEventListener("online", async () => {
 function updateStatus() {
   const parts = [];
   if (state.phase === "chooseLanguage") parts.push("Choose a language");
-  else parts.push(state.walking ? "Walking mode on" : "Ready. Say “Third Eye, start walking”");
+  else parts.push(state.walking ? "Walking mode on" : "Paused. Say “Third Eye, start walking”");
   if (navigator_.active) parts.push(`Going to ${navigator_.place.name}`);
   if (state.quiet) parts.push("Quiet");
   if (!state.online) parts.push("Offline");
@@ -477,6 +485,7 @@ function drawDetections(objects) {
 
 ui.startButton.addEventListener("click", begin);
 ui.talkButton.addEventListener("click", pushToTalk);
+ui.walkToggle.addEventListener("click", () => (state.walking ? stopWalking() : startWalking()));
 document.addEventListener("keydown", (event) => {
   if (event.code === "Space" && event.target === document.body) {
     event.preventDefault();

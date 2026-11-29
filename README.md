@@ -37,8 +37,9 @@ Say **"Third Eye"** first, or tap the screen, or press your earphone's play/paus
 
 | You say | Third Eye does |
 | --- | --- |
-| "English" / "Hindi" / "தமிழ்" / "বাংলা" | Sets the language on first launch. |
-| "Third Eye, start walking" / "चलना शुरू करो" | Turns on the camera and starts hazard alerts. |
+| *(tap once)* | The camera turns on straight away. On first launch, Third Eye asks for a language. |
+| "English" / "Hindi" / "தமிழ்" / "বাংলা" | Sets the language and starts walking mode automatically. On later visits, walking mode starts right after the tap. |
+| "Third Eye, start walking" / "चलना शुरू करो" | Resumes hazard alerts after a pause. |
 | *(automatic)* | "Stop. Scooter from right." (urgent, with a beep, interrupts other speech) or "Person ahead." (caution). The same alert isn't repeated within 10 s unless it gets closer. |
 | "What's in front of me?" / "aage kya hai" / "munnadi enna irukku" | Describes the scene in one or two sentences. |
 | "Read this sign" / "Which bus is this?" / "कौन सी बस है" | Reads bus numbers, signs and labels. Needs the API key. |
@@ -47,7 +48,7 @@ Say **"Third Eye"** first, or tap the screen, or press your earphone's play/paus
 | "Repeat" | Says the last message again. |
 | "Help" | Lists what you can say. |
 | "Change language" | Asks for the language again. |
-| "Stop" | Asks "Did you say stop walking?", then turns walking mode off. |
+| "Stop" | Asks "Did you say stop walking?", then pauses alerts. The camera preview stays on. |
 
 ### When things go wrong
 
