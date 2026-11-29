@@ -76,8 +76,9 @@ export class Speaker {
     );
   }
 
-  // urgent: interrupt everything. transient: drop if it can't be said within 3 s.
-  say(text, { urgent = false, transient = false, lang = this.lang, remember = true } = {}) {
+  // urgent: interrupt everything. priority: jump the queue (hazard alerts go
+  // before answers and directions). transient: drop if not said within 3 s.
+  say(text, { urgent = false, priority = false, transient = false, lang = this.lang, remember = true } = {}) {
     if (!text) return;
     if (remember) this.lastMessage = text;
     const now = Date.now();
@@ -95,7 +96,8 @@ export class Speaker {
       setTimeout(() => this.play(item), 320);
       return;
     }
-    this.queue.push(item);
+    if (priority) this.queue.unshift(item);
+    else this.queue.push(item);
     if (!this.busy) this.next();
   }
 
