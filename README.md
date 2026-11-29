@@ -33,27 +33,29 @@ docker compose up --build
 
 ## Try it
 
-Say **"Third Eye"** first, or tap the screen, or press your earphone's play/pause button, then speak. You can also type commands under **Type a command** if you have no microphone.
+There are no modes and nothing to tap after the first tap. Once Third Eye is open, it always watches the road, warns about hazards first, and listens for questions. The phone stays in a shirt pocket.
+
+To ask something, say **"Third Eye"** and your question. Short, clear commands work without the wake word too. You can also press your earphone's play/pause button to make it listen, or type commands under **Type a command** if you have no microphone.
 
 | You say | Third Eye does |
 | --- | --- |
-| *(tap once)* | The camera turns on straight away. On first launch, Third Eye asks for a language. |
-| "English" / "Hindi" / "தமிழ்" / "বাংলা" | Sets the language and starts walking mode automatically. On later visits, walking mode starts right after the tap. |
-| "Third Eye, start walking" / "चलना शुरू करो" | Resumes hazard alerts after a pause. |
-| *(automatic)* | "Stop. Scooter from right." (urgent, with a beep, interrupts other speech) or "Person ahead." (caution). The same alert isn't repeated within 10 s unless it gets closer. |
-| "What's in front of me?" / "aage kya hai" / "munnadi enna irukku" | Describes the scene in one or two sentences. |
-| "Read this sign" / "Which bus is this?" / "कौन सी बस है" | Reads bus numbers, signs and labels. Needs the API key. |
-| "Take me to the chemist" / "मंदिर ले चलो" | Offers a route ("Apollo Pharmacy, 300 metres away. Shall I start?"), then gives turn-by-turn directions. |
+| *(one tap to open)* | Asks for camera and microphone, turns the camera on and starts watching. On first launch, it asks for a language. |
+| "English" / "Hindi" / "தமிழ்" / "বাংলা" | Sets the language. Hazard alerts start straight away. |
+| *(automatic, always)* | "Stop. Scooter from right." (urgent, with a beep, interrupts any other speech) or "Person ahead." (caution, goes ahead of other answers). The same alert isn't repeated within 10 s unless it gets closer. |
+| "Third Eye, what's in front of me?" / "aage kya hai" / "munnadi enna irukku" | Describes the scene in one or two sentences. |
+| "Third Eye, read this sign" / "Which bus is this?" / "कौन सी बस है" | Reads bus numbers, signs and labels. Needs the API key. |
+| "Third Eye, take me to the chemist" / "मंदिर ले चलो" | Offers a route ("Apollo Pharmacy, 300 metres away. Shall I start?"), then gives turn-by-turn directions while alerts keep running. |
 | "Quiet" / "Alerts on" | Pauses or resumes non-urgent alerts. Urgent alerts always play. |
 | "Repeat" | Says the last message again. |
 | "Help" | Lists what you can say. |
 | "Change language" | Asks for the language again. |
-| "Stop" | Asks "Did you say stop walking?", then pauses alerts. The camera preview stays on. |
+| "Stop" | During directions, asks "Did you say stop the directions?", then stops them. Otherwise it stops the current speech. Hazard alerts never stop while the app is open. |
 
 ### When things go wrong
 
 - **Noise:** if speech recognition confidence is low, it says "Sorry, it's noisy. Please say that again." After two failures, it suggests the earphone button or a tap. Hazard alerts keep running.
-- **Misheard commands:** state-changing actions (stop, navigate) are confirmed with yes/no in any of the four languages.
+- **Misheard commands:** starting and stopping directions are confirmed with yes/no in any of the four languages.
+- **Hearing itself:** the microphone is off while Third Eye speaks, so it never takes its own voice as a command.
 - **Unknown requests:** "I didn't understand. Say 'help' to hear options."
 - **Camera covered or too dark** for 3 seconds: "I can't see. Check the camera isn't covered by your pocket."
 - **No internet:** hazard alerts keep working on the phone. It says what it can't do, retries every 5 seconds, and says "I'm back" when it reconnects.
