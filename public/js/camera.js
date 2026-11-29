@@ -26,7 +26,9 @@ export class Camera {
   async open({ withAudio = false } = {}) {
     if (this.stream) return;
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      // Only ask for the back camera. Asking for a size like 1280×720 makes
+      // phones crop their 4:3 sensor, so the user would see less of the road.
+      video: { facingMode: { ideal: "environment" } },
       audio: withAudio,
     });
     stream.getAudioTracks().forEach((track) => {
@@ -36,6 +38,16 @@ export class Camera {
     this.stream = stream;
     this.video.srcObject = this.stream;
     await this.video.play();
+    this.fitStage();
+    // Phones report the real size a moment later and change it on rotation.
+    this.video.onresize = () => this.fitStage();
+  }
+
+  // Match the preview box to the camera's real aspect ratio, so nothing is cropped.
+  fitStage() {
+    const { videoWidth: w, videoHeight: h } = this.video;
+    const stage = this.video.parentElement;
+    if (w && h && stage) stage.style.setProperty("--camera-ratio", `${w} / ${h}`);
   }
 
   stop() {

@@ -109,16 +109,29 @@ main {
 
 .heard { margin: 0; color: var(--muted); min-height: 1.5em; }
 
-.camera-frame { position: relative; margin: 0; }
-.camera-frame video,
-.camera-frame canvas {
-  width: 100%;
+/* The stage takes the camera's real shape (portrait on phones, landscape on
+   laptops) so the whole frame is visible, capped so it never pushes the
+   message panel off screen. --camera-ratio is set from the video in camera.js. */
+.camera-frame { margin: 0; }
+.camera-stage {
+  --camera-ratio: 4 / 3;
+  position: relative;
+  aspect-ratio: var(--camera-ratio);
+  width: min(100%, calc(55dvh * (var(--camera-ratio))));
+  margin: 0 auto;
   border-radius: 1rem;
+  overflow: hidden;
   background: #000;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
 }
-.camera-frame canvas { position: absolute; inset: 0; pointer-events: none; background: transparent; }
+.camera-stage video,
+.camera-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.camera-stage canvas { pointer-events: none; }
 .camera-frame figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
 
 .notice {
