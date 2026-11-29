@@ -87,7 +87,7 @@ main {
   flex-direction: column;
   justify-content: center;
   gap: 1rem;
-  min-height: 45vh;
+  min-height: 28vh;
   padding: 1.5rem;
   border: 0;
   border-radius: 1.5rem;
@@ -118,7 +118,7 @@ main {
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
-.camera-frame canvas { position: absolute; inset: 0; pointer-events: none; }
+.camera-frame canvas { position: absolute; inset: 0; pointer-events: none; background: transparent; }
 .camera-frame figcaption { color: var(--muted); font-size: 0.9rem; margin-top: 0.25rem; }
 
 .notice {
@@ -155,4 +155,13 @@ main {
 
 @media (prefers-reduced-motion: no-preference) {
   .talk-button:active, .big-button:active { transform: scale(0.99); }
+}
+
+.walk-toggle {
+  min-height: 3.5rem;
+  border: 2px solid var(--accent);
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
 }
