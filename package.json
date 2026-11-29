@@ -1,0 +1,19 @@
+{
+  "name": "third-eye",
+  "version": "0.1.0",
+  "description": "Third Eye: a voice-first walking guide for blind and low-vision people in India. The phone in your shirt pocket sees the road and talks to you.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "check": "node --check server/index.js && for f in public/js/*.js; do node --check $f || exit 1; done",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.12.0"
+  }
+}
