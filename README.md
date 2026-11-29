@@ -58,6 +58,12 @@ Say **"Third Eye"** first, or tap the screen, or press your earphone's play/paus
 - **No internet:** hazard alerts keep working on the phone. It says what it can't do, retries every 5 seconds, and says "I'm back" when it reconnects.
 - **It never says "safe" or "all clear".** With nothing detected it says "No vehicles seen right now. Check with your cane."
 
+## Deploy live (Render, free)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ashwinkumar12/third-eye)
+
+The button reads `render.yaml`, builds the Dockerfile on Render's free plan and serves it over HTTPS. Leave `ANTHROPIC_API_KEY` empty to run without cloud vision. Vision requests are limited to 20 per minute per visitor (`RATE_LIMIT_PER_MINUTE`). The free plan sleeps when idle, so the first visit can take about 30 seconds.
+
 ## Test on a phone
 
 Mobile browsers only allow the camera on `https` (or `localhost`). To try it on an Android phone, expose the container over HTTPS, for example:

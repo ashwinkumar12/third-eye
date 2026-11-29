@@ -1,0 +1,19 @@
+# Render Blueprint: one-click deploy of Third Eye on Render's free plan.
+# Render builds the Dockerfile, sets PORT, and serves the app over HTTPS
+# (phones only allow the camera on https).
+services:
+  - type: web
+    name: third-eye
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Optional. Leave empty to run without cloud vision (the core flow still works).
+      # If you add one, use a personal key with a spend limit.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "20"
