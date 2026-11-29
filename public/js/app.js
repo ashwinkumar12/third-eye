@@ -1,6 +1,7 @@
-// Third Eye main flow: language choice → walking mode with hazard alerts →
-// questions ("what's ahead?", "read this", "take me to the chemist") → stop.
-// Every step is driven by voice; the screen is only for sighted helpers.
+// Third Eye main flow. There are no modes: once it's open and a language is
+// set, it always watches the road (hazards first), always listens for
+// "Third Eye", and answers questions. The phone stays in a shirt pocket, so
+// nothing needs a tap after the first one; the screen is for sighted helpers.
 
 import {
   LANGUAGES, t, alertText, objectWord, listPhrase,
@@ -22,7 +23,7 @@ const ui = {
   splash: $("splash"),
   startButton: $("start-button"),
   main: $("main"),
-  talkButton: $("talk-button"),
+  micState: $("mic-state"),
   status: $("status"),
   message: $("message"),
   heard: $("heard"),
@@ -30,7 +31,6 @@ const ui = {
   video: $("camera"),
   overlay: $("overlay"),
   typedForm: $("typed-form"),
-  walkToggle: $("walk-toggle"),
   typedInput: $("typed-input"),
   keyNotice: $("key-notice"),
   unsupported: $("unsupported"),
@@ -39,7 +39,7 @@ const ui = {
 const state = {
   phase: "splash", // splash → chooseLanguage → ready
   lang: localStorage.getItem(LANG_KEY) || null,
-  walking: false,
+  watching: false,
   quiet: false,
   pending: null, // {type: "stop" | "nav" | "navWhere", place?, until}
   listenUntil: 0,
@@ -57,7 +57,11 @@ const speaker = new Speaker({
     ui.message.classList.toggle("urgent", urgent);
   },
   // The microphone is off while Third Eye talks, so it never hears itself.
-  onBusyChange: (busy) => (busy ? listener.pause() : listener.resume()),
+  onBusyChange: (busy) => {
+    if (busy) listener.pause();
+    else listener.resume();
+    showMicState(busy ? "speaking" : "listening");
+  },
 });
 const listener = new Listener({ onResult: (text, confidence) => handleSpeech(text, confidence), onError: handleListenError });
 const camera = new Camera(ui.video);
@@ -71,6 +75,7 @@ const sayKey = (key, vars, options) => say(t(key, lang(), vars), options);
 // ------------------------------------------------------------------ startup
 
 async function begin() {
+  if (state.phase !== "splash") return;
   state.phase = state.lang ? "ready" : "chooseLanguage";
   ui.splash.hidden = true;
   ui.main.hidden = false;
@@ -78,6 +83,7 @@ async function begin() {
   enableEarphoneButton(pushToTalk);
   listener.start(lang());
   refreshHealth();
+  showMicState("listening");
   if (!listener.supported) ui.unsupported.hidden = false;
 
   // Camera and hazard model start right away, so the preview shows while the language is chosen.
@@ -90,7 +96,7 @@ async function begin() {
   } else {
     applyLanguage(state.lang);
     sayKey("ready");
-    if (await cameraReady) startWalking();
+    if (await cameraReady) startWatching();
   }
   updateStatus();
 }
@@ -109,7 +115,7 @@ function chooseLanguage(code) {
   ui.languages.hidden = true;
   sayKey("langSet");
   sayKey("intro");
-  if (!state.walking) startWalking(); // no extra command needed to begin
+  if (!state.watching) startWatching(); // no command needed: it just starts
   updateStatus();
 }
 
@@ -127,12 +133,24 @@ async function refreshHealth() {
 
 // ---------------------------------------------------------------- listening
 
+// Earphone play/pause button (works with the phone in a pocket): stop
+// talking and listen for a question without needing the wake word.
 function pushToTalk() {
   if (state.phase === "splash") return begin();
-  speaker.cancel(); // stop talking so the user can speak now
+  speaker.cancel();
   beep();
   state.listenUntil = Date.now() + LISTEN_WINDOW_MS;
-  ui.status.textContent = "Listening…";
+  showMicState("question");
+}
+
+function showMicState(kind) {
+  const labels = {
+    speaking: "Speaking…",
+    listening: listener.supported ? "Listening. Say “Third Eye” and ask." : "Voice input not available in this browser",
+    question: "Listening for your question…",
+  };
+  ui.micState.textContent = labels[kind];
+  ui.micState.dataset.state = kind;
 }
 
 // Backup for speakers without earphones: ignore text that is mostly words
@@ -208,7 +226,7 @@ function runCommand(command, lowConfidence) {
   state.failures = 0;
   state.pending = null;
   switch (intent) {
-    case "start": return startWalking();
+    case "start": return sayKey("alreadyWatching"); // "start walking" etc.: it's always on
     case "stop": return askToStop();
     case "describe": return describeScene();
     case "read": return readText();
@@ -256,8 +274,13 @@ function handleListenError(error) {
 
 // ------------------------------------------------------------ confirmations
 
+// "Stop" ends directions (after a yes/no check). Hazard alerts never stop
+// while the app is open; with no route, "stop" just cuts off the current speech.
 function askToStop() {
-  if (!state.walking && !navigator_.active) return sayKey("walkOff");
+  if (!navigator_.active) {
+    speaker.cancel();
+    return sayKey("okay");
+  }
   state.pending = { type: "stop", until: Date.now() + CONFIRM_WINDOW_MS };
   sayKey("confirmStop");
 }
@@ -267,13 +290,14 @@ function offerRoute(place) {
   sayKey("navOffer", { name: place.name, dist: place.distance });
 }
 
-async function confirmPending(pending) {
-  if (pending.type === "stop") return stopWalking();
-  if (pending.type === "nav") {
-    if (!state.walking) await startWalking({ announce: false });
-    navigator_.start(pending.place, lang());
-    updateStatus();
+function confirmPending(pending) {
+  if (pending.type === "stop") {
+    navigator_.cancel();
+    sayKey("navStopped");
+  } else if (pending.type === "nav") {
+    navigator_.start(pending.place, lang(), { onDone: updateStatus });
   }
+  updateStatus();
 }
 
 function declinePending() {
@@ -281,7 +305,7 @@ function declinePending() {
   sayKey("whatDoYouWant");
 }
 
-// ------------------------------------------------------------------ walking
+// ----------------------------------------------------------------- watching
 
 async function ensureCamera() {
   try {
@@ -294,50 +318,33 @@ async function ensureCamera() {
   }
 }
 
-async function startWalking({ announce = true } = {}) {
-  if (state.walking) return announce && sayKey("alreadyWalking");
-  if (!(await ensureCamera())) return;
-  state.walking = true;
+// Always on once started: hazard detection runs for as long as the app is open.
+async function startWatching() {
+  if (state.watching || !(await ensureCamera())) return;
+  state.watching = true;
   updateStatus();
   requestWakeLock();
-  ui.walkToggle.textContent = "Pause walking mode";
-  if (announce) sayKey("walkOn");
-
-  if (!hazards.model) {
-    sayKey("modelLoading", {}, { remember: false });
-    try {
-      await hazards.load();
-    } catch (error) {
-      console.warn(error);
-      return sayKey("modelFailed");
-    }
+  try {
+    await hazards.load();
+  } catch (error) {
+    console.warn(error);
+    state.watching = false;
+    updateStatus();
+    return sayKey("modelFailed");
   }
-  if (state.walking) hazards.start();
-}
-
-function stopWalking() {
-  state.walking = false;
-  state.quiet = false;
-  navigator_.cancel();
-  hazards.stop();
-  clearOverlay();
-  state.wakeLock?.release().catch(() => {});
-  state.wakeLock = null;
-  ui.walkToggle.textContent = "Start walking mode";
-  updateStatus();
-  sayKey("walkOff");
+  hazards.start();
 }
 
 function handleHazard(hazard) {
-  if (!state.walking) return;
+  if (!state.watching) return;
   const urgent = hazard.level === "urgent";
   if (state.quiet && !urgent) return;
-  say(alertText(hazard.level, hazard.cls, hazard.zone, lang()), { urgent, transient: !urgent });
+  say(alertText(hazard.level, hazard.cls, hazard.zone, lang()), { urgent, priority: true, transient: !urgent });
 }
 
 // Warn if the lens is covered or it's too dark for 3 seconds.
 setInterval(() => {
-  if (!state.walking) return;
+  if (!state.watching) return;
   const brightness = camera.brightness();
   const now = Date.now();
   if (brightness === null || brightness > 18) {
@@ -359,7 +366,7 @@ async function requestWakeLock() {
   }
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.walking) requestWakeLock();
+  if (document.visibilityState === "visible" && state.watching) requestWakeLock();
 });
 
 // ------------------------------------------------------- describe and read
@@ -388,7 +395,7 @@ async function askVision(mode) {
 async function describeLocally() {
   let objects;
   try {
-    objects = state.walking ? hazards.latest : await hazards.snapshot();
+    objects = hazards.timer ? hazards.latest : await hazards.snapshot();
   } catch {
     return sayKey("modelFailed");
   }
@@ -466,7 +473,7 @@ window.addEventListener("online", async () => {
 function updateStatus() {
   const parts = [];
   if (state.phase === "chooseLanguage") parts.push("Choose a language");
-  else parts.push(state.walking ? "Walking mode on" : "Paused. Say “Third Eye, start walking”");
+  else parts.push(state.watching ? "Watching the road" : "Starting the camera…");
   if (navigator_.active) parts.push(`Going to ${navigator_.place.name}`);
   if (state.quiet) parts.push("Quiet");
   if (!state.online) parts.push("Offline");
@@ -503,9 +510,8 @@ function drawDetections(objects) {
 // If it's refused here, the first tap asks again and says why it's needed.
 camera.start({ withAudio: true }).catch((error) => console.warn("Permission not granted yet", error));
 
-ui.startButton.addEventListener("click", begin);
-ui.talkButton.addEventListener("click", pushToTalk);
-ui.walkToggle.addEventListener("click", () => (state.walking ? stopWalking() : startWalking()));
+// Browsers only allow speech after one tap, so the whole first screen is a button.
+ui.splash.addEventListener("click", begin);
 document.addEventListener("keydown", (event) => {
   if (event.code === "Space" && event.target === document.body) {
     event.preventDefault();

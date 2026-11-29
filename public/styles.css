@@ -82,21 +82,21 @@ main {
   font-size: 1.5rem;
 }
 
-.talk-button {
+.message-panel {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 1rem;
   min-height: 28vh;
+  margin: 0;
   padding: 1.5rem;
-  border: 0;
   border-radius: 1.5rem;
   background: var(--panel);
   color: var(--text);
-  text-align: left;
 }
+.message-panel p { margin: 0; }
 
-.talk-label {
+.mic-state {
   font-size: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -154,14 +154,9 @@ main {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .talk-button:active, .big-button:active { transform: scale(0.99); }
+  .big-button:active { transform: scale(0.99); }
 }
 
-.walk-toggle {
-  min-height: 3.5rem;
-  border: 2px solid var(--accent);
-  border-radius: 1rem;
-  background: transparent;
-  color: var(--text);
-  font-weight: 700;
-}
+.mic-state[data-state="speaking"] { color: var(--muted); }
+.mic-state[data-state="question"] { color: var(--focus); }
+.splash { cursor: pointer; }

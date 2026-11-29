@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d12" />
-    <meta name="description" content="Third Eye: your phone sees the road for you. A voice-first walking guide for blind and low-vision people in India." />
+    <meta name="description" content="Third Eye: your phone sees the road for you. A voice-first guide for blind and low-vision people in India." />
     <title>Third Eye</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -16,7 +16,7 @@
       <h1>Third Eye</h1>
       <p class="tagline">Your phone sees the road for you.</p>
       <button id="start-button" class="big-button" type="button">Tap anywhere to start</button>
-      <p class="hint">Use earphones. Put the phone in your shirt pocket with the back camera facing out.</p>
+      <p class="hint">One tap, then put the phone in your shirt pocket with the back camera facing out and wear earphones. Everything else is by voice: say “Third Eye” and ask. Your earphone's play/pause button also makes it listen.</p>
     </section>
 
     <main id="main" hidden>
@@ -38,14 +38,13 @@
         <figcaption>Camera view for sighted helpers. Frames are never stored.</figcaption>
       </figure>
 
-      <button id="talk-button" class="talk-button" type="button" aria-describedby="message">
-        <span class="talk-label">Tap to talk</span>
-        <span id="message" class="message" aria-live="off">Say “Third Eye” anytime.</span>
-      </button>
+      <section class="message-panel" aria-label="What Third Eye said">
+        <p id="mic-state" class="mic-state" data-state="listening">Listening. Say “Third Eye” and ask.</p>
+        <p id="message" class="message" aria-live="off">I'm watching the road.</p>
+      </section>
 
       <p id="heard" class="heard"></p>
 
-      <button id="walk-toggle" class="walk-toggle" type="button">Start walking mode</button>
 
 
       <p id="key-notice" class="notice" hidden>
@@ -59,7 +58,7 @@
         <summary>Type a command (for testing without a microphone)</summary>
         <form id="typed-form">
           <label for="typed-input">Command</label>
-          <input id="typed-input" type="text" autocomplete="off" placeholder="e.g. start walking, aage kya hai, take me to the chemist" />
+          <input id="typed-input" type="text" autocomplete="off" placeholder="e.g. aage kya hai, read this, take me to the chemist" />
           <button type="submit">Send</button>
         </form>
       </details>

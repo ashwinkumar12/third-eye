@@ -62,7 +62,7 @@ export class Navigator {
     return Boolean(this.timer);
   }
 
-  start(place, lang) {
+  start(place, lang, { onDone } = {}) {
     this.cancel();
     this.place = place;
     let index = 0;
@@ -72,6 +72,7 @@ export class Navigator {
       if (kind === "arrive") {
         this.say(t("navArrived", lang, { name: place.name }));
         this.cancel();
+        onDone?.();
         return;
       }
       const key = kind === "left" ? "navLeft" : kind === "right" ? "navRight" : "navStraight";
