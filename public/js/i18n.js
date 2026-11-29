@@ -217,7 +217,7 @@ export function alertText(level, cls, zone, lang) {
 // ---------------------------------------------------------------- listening
 
 export const WAKE_WORDS = [
-  "third eye", "3rd eye", "third i", "the third eye", "थर्ड आई", "थर्ड आय", "तीसरी आँख", "तीसरी आंख",
+  "third eye", "3rd eye", "third i", "3rd i", "thirdeye", "third-eye", "third aye", "third ai", "थर्ड eye", "थर्ड आई", "थर्ड आय", "तीसरी आँख", "तीसरी आंख",
   "தேர்ட் ஐ", "தர்ட் ஐ", "மூன்றாவது கண்", "থার্ড আই", "তৃতীয় চোখ",
 ];
 
@@ -262,12 +262,15 @@ function containsPhrase(text, phrase) {
   return text.includes(clean);
 }
 
+// Commands follow the wake word, so only the words after it count. Anything
+// before it ("…walking mode on, third eye start walking") is ignored.
 export function stripWakeWord(text) {
+  let best = null;
   for (const wake of WAKE_WORDS) {
-    const index = text.indexOf(wake);
-    if (index !== -1) return { heard: true, rest: (text.slice(0, index) + " " + text.slice(index + wake.length)).trim() };
+    const index = text.lastIndexOf(wake);
+    if (index !== -1 && (!best || index + wake.length > best.end)) best = { end: index + wake.length };
   }
-  return { heard: false, rest: text };
+  return best ? { heard: true, rest: text.slice(best.end).trim() } : { heard: false, rest: text };
 }
 
 export function detectIntent(text) {

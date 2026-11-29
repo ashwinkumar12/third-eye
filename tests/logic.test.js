@@ -11,6 +11,9 @@ test("wake word is recognised in several scripts", () => {
   assert.equal(stripWakeWord(normalize("थर्ड आई आगे क्या है")).heard, true);
   assert.equal(stripWakeWord(normalize("தேர்ட் ஐ முன்னாடி என்ன இருக்கு")).heard, true);
   assert.equal(stripWakeWord(normalize("chai do bhaiya")).heard, false);
+  // Only words after the wake word count, so the app's own voice before it is dropped.
+  assert.equal(stripWakeWord(normalize("walking mode on I will tell you third eye start walking")).rest, "start walking");
+  assert.equal(stripWakeWord(normalize("thirdeye what's ahead")).rest, "whats ahead");
 });
 
 test("commands match by intent across languages and mixed speech", () => {
