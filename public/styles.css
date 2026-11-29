@@ -160,3 +160,17 @@ main {
 .mic-state[data-state="speaking"] { color: var(--muted); }
 .mic-state[data-state="question"] { color: var(--focus); }
 .splash { cursor: pointer; }
+
+.try-saying {
+  padding: 1rem 1.25rem;
+  border-radius: 1rem;
+  background: var(--panel);
+}
+.try-saying h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.try-saying ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.35rem; }

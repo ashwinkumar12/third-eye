@@ -32,7 +32,7 @@ const ui = {
   overlay: $("overlay"),
   typedForm: $("typed-form"),
   typedInput: $("typed-input"),
-  keyNotice: $("key-notice"),
+  tryRead: $("try-read"),
   unsupported: $("unsupported"),
 };
 
@@ -124,7 +124,7 @@ async function refreshHealth() {
     const response = await fetch("/api/health", { cache: "no-store" });
     const health = await response.json();
     state.visionKeySet = Boolean(health.visionKeySet);
-    ui.keyNotice.hidden = state.visionKeySet;
+    ui.tryRead.hidden = !state.visionKeySet; // only suggest sign reading when it works
     return true;
   } catch {
     return false;

@@ -88,10 +88,10 @@ const STRINGS = {
     bn: "পরিষ্কার পড়তে পারছি না। একটু কাছে যান।",
   },
   keyNotSet: {
-    en: "Reading signs needs an API key, and the key is not set. I'll still warn you about vehicles and people.",
-    hi: "बोर्ड पढ़ने के लिए API key चाहिए, जो सेट नहीं है। मैं फिर भी गाड़ियों और लोगों के बारे में बताता रहूँगा।",
-    ta: "பலகைகளைப் படிக்க API key தேவை, அது அமைக்கப்படவில்லை. வாகனங்கள், மனிதர்கள் பற்றி தொடர்ந்து எச்சரிப்பேன்.",
-    bn: "সাইন পড়তে API key দরকার, যা সেট করা নেই। তবু গাড়ি আর মানুষের ব্যাপারে সতর্ক করব।",
+    en: "I can't read signs in this version yet. I'll keep warning you about vehicles and people around you.",
+    hi: "इस वर्शन में मैं अभी बोर्ड नहीं पढ़ सकता। मैं आसपास की गाड़ियों और लोगों के बारे में बताता रहूँगा।",
+    ta: "இந்தப் பதிப்பில் என்னால் இன்னும் பலகைகளைப் படிக்க முடியாது. சுற்றியுள்ள வாகனங்கள், மனிதர்கள் பற்றி தொடர்ந்து எச்சரிப்பேன்.",
+    bn: "এই সংস্করণে আমি এখনও সাইন পড়তে পারি না। আশেপাশের গাড়ি আর মানুষের ব্যাপারে সতর্ক করতে থাকব।",
   },
   visionFailed: {
     en: "Sorry, I couldn't get an answer. Try again in a moment.",
