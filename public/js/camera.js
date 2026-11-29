@@ -15,12 +15,25 @@ export class Camera {
     return Boolean(this.stream) && this.video.readyState >= 2;
   }
 
-  async start() {
+  // withAudio asks for camera and microphone in one prompt, then drops the
+  // audio track: speech recognition opens the microphone on its own.
+  start(options) {
+    // Page load and the first tap may both ask; share one request (one prompt).
+    this.starting ||= this.open(options).finally(() => (this.starting = null));
+    return this.starting;
+  }
+
+  async open({ withAudio = false } = {}) {
     if (this.stream) return;
-    this.stream = await navigator.mediaDevices.getUserMedia({
+    const stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: false,
+      audio: withAudio,
     });
+    stream.getAudioTracks().forEach((track) => {
+      track.stop();
+      stream.removeTrack(track);
+    });
+    this.stream = stream;
     this.video.srcObject = this.stream;
     await this.video.play();
   }
