@@ -1,0 +1,12 @@
+services:
+  third-eye:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # Optional. Without it the app still starts: hazard alerts and "what's ahead"
+      # run on the phone, and sign reading says the key is not set.
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-claude-opus-5-5}
+      - PORT=3000
+    restart: unless-stopped
