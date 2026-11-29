@@ -32,13 +32,18 @@ export function beep({ urgent = false } = {}) {
   }
 }
 
+// Speaks one utterance at a time. While it talks, the microphone is paused
+// (onBusyChange) so Third Eye never hears its own voice as a command.
 export class Speaker {
-  constructor({ onSpeak } = {}) {
+  constructor({ onSpeak, onBusyChange } = {}) {
     this.lang = "en";
     this.queue = [];
-    this.speaking = false;
+    this.current = null;
+    this.busy = false;
     this.lastMessage = "";
+    this.recent = []; // [{text, time}] for echo filtering
     this.onSpeak = onSpeak;
+    this.onBusyChange = onBusyChange;
     this.synth = window.speechSynthesis;
     this.voices = [];
     if (this.synth) {
@@ -46,6 +51,16 @@ export class Speaker {
       loadVoices();
       this.synth.addEventListener?.("voiceschanged", loadVoices);
     }
+  }
+
+  get speaking() {
+    return this.busy;
+  }
+
+  setBusy(busy) {
+    if (this.busy === busy) return;
+    this.busy = busy;
+    this.onBusyChange?.(busy);
   }
 
   setLanguage(lang) {
@@ -65,20 +80,23 @@ export class Speaker {
   say(text, { urgent = false, transient = false, lang = this.lang, remember = true } = {}) {
     if (!text) return;
     if (remember) this.lastMessage = text;
+    const now = Date.now();
+    this.recent = this.recent.filter((r) => now - r.time < 10_000).concat({ text, time: now });
     this.onSpeak?.(text, { urgent });
     if (!this.synth) return;
 
-    const item = { text, lang, transient, createdAt: Date.now() };
+    const item = { text, lang, transient, createdAt: now };
     if (urgent) {
       this.queue = [];
+      this.current = null;
       this.synth.cancel();
-      this.speaking = false;
+      this.setBusy(true);
       beep({ urgent: true });
       setTimeout(() => this.play(item), 320);
       return;
     }
     this.queue.push(item);
-    if (!this.speaking) this.next();
+    if (!this.busy) this.next();
   }
 
   next() {
@@ -88,20 +106,29 @@ export class Speaker {
       this.play(item);
       return;
     }
-    this.speaking = false;
+    this.current = null;
+    this.setBusy(false);
   }
 
   play(item) {
-    this.speaking = true;
+    this.setBusy(true);
     const utterance = new SpeechSynthesisUtterance(item.text);
     utterance.lang = LANGUAGES[item.lang].speech;
     const voice = this.voiceFor(item.lang);
     if (voice) utterance.voice = voice;
     utterance.rate = 1.05;
-    utterance.onend = utterance.onerror = () => {
-      this.speaking = false;
+    this.current = utterance;
+
+    let finished = false;
+    const done = () => {
+      if (finished || this.current !== utterance) return; // cancelled or replaced
+      finished = true;
+      clearTimeout(watchdog);
       this.next();
     };
+    // Some browsers occasionally never fire onend; don't leave the mic paused forever.
+    const watchdog = setTimeout(done, 3000 + item.text.length * 120);
+    utterance.onend = utterance.onerror = done;
     this.synth.speak(utterance);
   }
 
@@ -111,8 +138,9 @@ export class Speaker {
 
   cancel() {
     this.queue = [];
+    this.current = null;
     this.synth?.cancel();
-    this.speaking = false;
+    this.setBusy(false);
   }
 }
 
@@ -123,7 +151,10 @@ export class Listener {
     this.onResult = onResult;
     this.onError = onError;
     this.active = false;
+    this.paused = false;
+    this.running = false;
     this.lang = "en";
+    this.resumeTimer = null;
     if (!this.supported) return;
 
     this.recognition = new Recognition();
@@ -131,7 +162,9 @@ export class Listener {
     this.recognition.interimResults = false;
     this.recognition.maxAlternatives = 1;
 
+    this.recognition.onstart = () => (this.running = true);
     this.recognition.onresult = (event) => {
+      if (this.paused) return; // anything heard while we were talking is our own voice
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         if (!result.isFinal) continue;
@@ -146,11 +179,13 @@ export class Listener {
     };
     // Chrome ends recognition every so often; keep listening while active.
     this.recognition.onend = () => {
-      if (this.active) setTimeout(() => this.safeStart(), 250);
+      this.running = false;
+      if (this.active && !this.paused) setTimeout(() => this.safeStart(), 250);
     };
   }
 
   safeStart() {
+    if (!this.active || this.paused || this.running) return;
     try {
       this.recognition.start();
     } catch {
@@ -166,16 +201,38 @@ export class Listener {
     this.safeStart();
   }
 
+  // Stop hearing while Third Eye speaks; resume shortly after it finishes,
+  // so the tail of its own voice isn't picked up either.
+  pause() {
+    if (!this.supported) return;
+    clearTimeout(this.resumeTimer);
+    this.paused = true;
+    try {
+      this.recognition.abort(); // also cancels a start that hasn't finished yet
+    } catch {
+      // Not running: nothing to abort.
+    }
+  }
+
+  resume(delayMs = 450) {
+    if (!this.supported) return;
+    clearTimeout(this.resumeTimer);
+    this.resumeTimer = setTimeout(() => {
+      this.paused = false;
+      this.safeStart();
+    }, delayMs);
+  }
+
   setLanguage(lang) {
     if (!this.supported || lang === this.lang) return;
     this.lang = lang;
     this.recognition.lang = LANGUAGES[lang].speech;
-    if (this.active) this.recognition.stop(); // onend restarts it with the new language
+    if (this.running) this.recognition.abort(); // onend restarts it with the new language
   }
 
   stop() {
     this.active = false;
-    this.recognition?.stop();
+    this.recognition?.abort();
   }
 }
 
