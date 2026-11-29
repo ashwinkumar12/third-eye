@@ -56,6 +56,8 @@ const speaker = new Speaker({
     ui.message.textContent = text;
     ui.message.classList.toggle("urgent", urgent);
   },
+  // The microphone is off while Third Eye talks, so it never hears itself.
+  onBusyChange: (busy) => (busy ? listener.pause() : listener.resume()),
 });
 const listener = new Listener({ onResult: (text, confidence) => handleSpeech(text, confidence), onError: handleListenError });
 const camera = new Camera(ui.video);
@@ -127,19 +129,29 @@ async function refreshHealth() {
 
 function pushToTalk() {
   if (state.phase === "splash") return begin();
+  speaker.cancel(); // stop talking so the user can speak now
   beep();
   state.listenUntil = Date.now() + LISTEN_WINDOW_MS;
   ui.status.textContent = "Listening…";
 }
 
+// Backup for speakers without earphones: ignore text that is mostly words
+// Third Eye said in the last few seconds.
 function isEcho(text) {
-  const last = normalize(speaker.lastMessage);
-  return speaker.speaking && text.length > 4 && (last.includes(text) || text.includes(last));
+  const words = text.split(" ").filter((w) => w.length > 1);
+  if (words.length < 3) return false;
+  const spoken = new Set(
+    speaker.recent
+      .filter((r) => Date.now() - r.time < 8000)
+      .flatMap((r) => normalize(r.text).split(" ")),
+  );
+  const overlap = words.filter((w) => spoken.has(w)).length / words.length;
+  return overlap >= 0.6;
 }
 
 function handleSpeech(raw, confidence = 1, { typed = false } = {}) {
   const text = normalize(raw);
-  if (!text || (!typed && isEcho(text))) return;
+  if (!text) return;
   ui.heard.textContent = `Heard: “${raw.trim()}”`;
   const lowConfidence = confidence > 0 && confidence < LOW_CONFIDENCE;
 
@@ -152,9 +164,13 @@ function handleSpeech(raw, confidence = 1, { typed = false } = {}) {
 
   const now = Date.now();
   const { heard, rest } = stripWakeWord(text);
+  if (!typed && !heard && isEcho(text)) return;
   if (state.pending && now > state.pending.until) state.pending = null;
-  const expectingSpeech = typed || heard || state.pending || now < state.listenUntil;
-  if (!expectingSpeech) return; // street talk, not meant for Third Eye
+  // A short, clear command ("start walking", "aage kya hai") works without the
+  // wake word too; longer chatter without "Third Eye" is street talk.
+  const shortCommand = text.split(" ").length <= 5 && detectIntent(text);
+  const expectingSpeech = typed || heard || state.pending || now < state.listenUntil || shortCommand;
+  if (!expectingSpeech) return;
   if (heard && !rest) {
     state.listenUntil = now + LISTEN_WINDOW_MS;
     return sayKey("yes");
@@ -269,7 +285,7 @@ function declinePending() {
 
 async function ensureCamera() {
   try {
-    await camera.start();
+    await camera.start({ withAudio: true });
     return true;
   } catch (error) {
     console.warn("Camera failed", error);
@@ -482,6 +498,10 @@ function drawDetections(objects) {
 }
 
 // ------------------------------------------------------------------ wiring
+
+// Ask for camera and microphone as soon as the page opens, in one prompt.
+// If it's refused here, the first tap asks again and says why it's needed.
+camera.start({ withAudio: true }).catch((error) => console.warn("Permission not granted yet", error));
 
 ui.startButton.addEventListener("click", begin);
 ui.talkButton.addEventListener("click", pushToTalk);
