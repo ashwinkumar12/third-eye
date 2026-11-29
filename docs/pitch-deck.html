@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Third Eye: pitch deck</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Helvetica Neue", Arial, sans-serif; color: #14161c; }
+  section {
+    width: 1280px; height: 720px; padding: 64px 80px; page-break-after: always;
+    display: flex; flex-direction: column; gap: 18px; background: #fff; position: relative;
+  }
+  section.dark { background: #0b0d12; color: #f5f7fa; justify-content: center; }
+  h1 { font-size: 72px; margin: 0; color: #e0a800; }
+  .dark h1 { color: #ffd23f; }
+  h2 { font-size: 40px; margin: 0 0 8px; }
+  p, li { font-size: 24px; line-height: 1.45; margin: 0; }
+  ul, ol { margin: 0; padding-left: 28px; display: flex; flex-direction: column; gap: 10px; }
+  .kicker { font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; color: #8a6d00; font-weight: 700; }
+  .dark .kicker { color: #ffd23f; }
+  .lead { font-size: 30px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .card { background: #f4f5f8; border-radius: 16px; padding: 22px 26px; }
+  .card h3 { margin: 0 0 8px; font-size: 24px; }
+  .card p, .card li { font-size: 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 18px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #d9dce3; vertical-align: top; }
+  th { background: #f4f5f8; }
+  .footer { position: absolute; bottom: 28px; right: 80px; font-size: 16px; color: #8b93a1; }
+  .compact li { font-size: 20px; }
+  .quote { font-size: 26px; border-left: 6px solid #ffd23f; padding-left: 18px; }
+</style>
+</head>
+<body>
+
+<section class="dark">
+  <p class="kicker">Build for Bharat · Theme: Everyday access for all</p>
+  <h1>Third Eye</h1>
+  <p class="lead">Your phone sees the road for you.</p>
+  <p>A voice-first walking guide for blind and low-vision people in India. The phone sits in a shirt pocket, the camera watches the path, and it talks to you through earphones in English, Hindi, Tamil or Bengali.</p>
+  <p style="color:#b8c0cc">Ashwin Kumar · github.com/ashwinkumar12/third-eye</p>
+</section>
+
+<section>
+  <p class="kicker">1 · The problem</p>
+  <h2>The white cane only knows what it touches</h2>
+  <ul>
+    <li>It can't warn about a truck's tailgate at chest height, a low branch, an open drain one step to the side, or a scooter coming fast.</li>
+    <li>It can't read a bus number, a shop sign or a medicine label, so people ask strangers or wait for family.</li>
+    <li>Many skip trips, turn down jobs or classes far from home, or go out only when someone is free to walk with them.</li>
+    <li>Smart glasses that could help cost tens of thousands of rupees. Most people go without.</li>
+  </ul>
+  <span class="footer">Third Eye</span>
+</section>
+
+<section>
+  <p class="kicker">1 · The solution</p>
+  <h2>Repurpose the phone they already own</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>What the user says, and what Third Eye does</h3>
+      <ol>
+        <li>"Third Eye, start walking": the camera starts watching the path.</li>
+        <li>Automatic alerts: "Stop. Scooter from right." "Person ahead."</li>
+        <li>"Aage kya hai?": "A tea stall ahead, three people standing. Road on your right."</li>
+        <li>"Which bus is this?": "Bus 21A, going to Central Station."</li>
+        <li>"Take me to the chemist": turn-by-turn directions, with hazard alerts mixed in.</li>
+        <li>"Quiet", "Repeat", "Help", "Stop".</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Why voice is the product, not a feature</h3>
+      <ul>
+        <li>The user can't see a screen, and the phone is in their pocket, not their hand.</li>
+        <li>One hand holds a cane or railing, the other a bag or a child's hand.</li>
+        <li>Voice works for people who can't read, in their own language, including mixed speech.</li>
+        <li>Without voice there is no product.</li>
+      </ul>
+    </div>
+  </div>
+  <span class="footer">Third Eye</span>
+</section>
+
+<section>
+  <p class="kicker">2 · Who it's for</p>
+  <h2>Millions of people who walk with a cane every day</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li><b>Users:</b> blind and low-vision adults in Indian cities and towns, walking to work, college, markets, bus stops and stations.</li>
+        <li><b>Also:</b> older people who lost their sight later in life and stopped going out alone.</li>
+        <li><b>Families:</b> the parent, spouse or child who walks with them on every trip gets hours back each week.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>How many</h3>
+      <p>India has nearly 5 million blind people and millions more with low vision (National Blindness &amp; Visual Impairment Survey, 2015–19).</p>
+      <p style="margin-top:12px">Most households already have a smartphone, so there's nothing new to buy.</p>
+      <p style="margin-top:12px"><b>Year-one target:</b> 50,000 regular users through blind associations and schools for the blind.</p>
+    </div>
+  </div>
+  <span class="footer">Third Eye</span>
+</section>
+
+<section>
+  <p class="kicker">3 · What it depends on</p>
+  <h2>Every dependency has a fallback</h2>
+  <table>
+    <tr><th>Dependency</th><th>Used for</th><th>If it gets costly or stops working</th></tr>
+    <tr><td>Browser speech recognition (Web Speech API, Chrome)</td><td>Hearing commands in en-IN, hi-IN, ta-IN, bn-IN</td><td>Tap or earphone-button push-to-talk still works. Next step: on-device speech models, or an open Indian-language speech model.</td></tr>
+    <tr><td>Browser text-to-speech</td><td>Speaking alerts and answers</td><td>Runs on the phone for free. Uses phone voices for each language.</td></tr>
+    <tr><td>COCO-SSD on TensorFlow.js (open source)</td><td>Vehicles, people and animals, about every 0.6 s</td><td>Runs on the phone: free, works offline once loaded, and frames never leave the phone.</td></tr>
+    <tr><td>Claude vision (Anthropic API)</td><td>"What's in front of me?" and reading signs and bus numbers</td><td>Only called when the user asks, roughly a rupee or less per question at list prices. If too costly, switch to a smaller model with <code>ANTHROPIC_MODEL</code>. If it's down, the app says so, describes from on-device detection, and alerts keep running.</td></tr>
+    <tr><td>Maps API (next step; mocked in the prototype)</td><td>Walking directions</td><td>Open data (OpenStreetMap) as a fallback.</td></tr>
+    <tr><td>Hosting (Docker, any small server)</td><td>Serving the app, relaying vision requests</td><td>Stateless and storage-free, so it's cheap to run and easy to move.</td></tr>
+  </table>
+  <span class="footer">Third Eye</span>
+</section>
+
+<section>
+  <p class="kicker">4 · Launch plan</p>
+  <h2>Reach the first users through the people they already trust</h2>
+  <div class="cols" style="font-size:20px">
+    <div class="compact">
+      <ol>
+        <li><b>Pilot (3 months):</b> 200 users in two cities through blind associations and schools for the blind. Train mobility instructors to set it up in one session.</li>
+        <li><b>Measure:</b> solo trips per week up 50%, falls and collisions down by half, at least 95% of urgent hazards caught in field tests, and 60% still using it weekly after 3 months.</li>
+        <li><b>Native Android app:</b> foreground service so it works with the screen locked, on-device speech, and more languages (Telugu, Marathi, Kannada).</li>
+        <li><b>Grow:</b> free on the Play Store, onboarding by voice over a phone helpline, and word of mouth in blind communities and WhatsApp groups.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>Sustainability</h3>
+      <ul>
+        <li>Free for users. Cloud vision costs are covered by CSR and accessibility grants.</li>
+        <li>Most work runs on the phone, so cost per user stays low.</li>
+      </ul>
+      <h3 style="margin-top:18px">Main risk, stated honestly</h3>
+      <p>A missed or wrong alert at night, in rain or with a covered lens. Third Eye works alongside the cane, never says "safe", and says when it can't see.</p>
+    </div>
+  </div>
+  <span class="footer">Third Eye</span>
+</section>
+
+<section class="dark">
+  <p class="kicker">Third Eye</p>
+  <h2 style="font-size:52px">A guide in every pocket, in every language.</h2>
+  <p class="quote">"Third Eye, aage kya hai?"<br/>"Stop. Scooter from right."</p>
+  <p style="color:#b8c0cc">Try it: <code>docker compose up</code> → http://localhost:3000 in Chrome. No key needed for the core flow.</p>
+</section>
+
+</body>
+</html>

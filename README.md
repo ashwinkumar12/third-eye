@@ -1,0 +1,103 @@
+# Third Eye
+
+**Your phone sees the road for you.**
+
+Third Eye is a voice-first walking guide for blind and low-vision people in India. You put the phone in your shirt pocket with the back camera facing out and wear earphones. The camera watches the path, Third Eye tells you what's ahead, and you talk back to it in English, Hindi, Tamil or Bengali, including mixed speech like "Third Eye, aage kya hai?".
+
+It reuses a phone people already own instead of smart glasses that cost tens of thousands of rupees. Nothing is stored: no video, photos, audio or transcripts. The only thing saved on the phone is your language choice.
+
+## Run it
+
+You need Docker. No API key is required to start.
+
+```bash
+docker compose up --build
+```
+
+Open **http://localhost:3000** in **Google Chrome** (desktop or Android), tap the big button, and allow the camera and microphone.
+
+Without a key, the core flow works fully: language choice, walking mode, spoken hazard alerts for vehicles, people and animals, "what's ahead?" (from on-device detection), mocked turn-by-turn directions, and quiet, repeat, help and stop. Sign and bus-number reading says the key is not set.
+
+### Optional: turn on scene description and sign reading
+
+```bash
+cp .env.example .env   # then put your key in .env
+docker compose up --build
+```
+
+| Variable | Required | What it does |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | No | Enables cloud scene description ("what's in front of me?") and text reading ("which bus is this?") with Claude vision. |
+| `ANTHROPIC_MODEL` | No | Vision model. Defaults to `claude-opus-5-5`. |
+| `PORT` | No | Port inside the container. Defaults to `3000`. |
+
+## Try it
+
+Say **"Third Eye"** first, or tap the screen, or press your earphone's play/pause button, then speak. You can also type commands under **Type a command** if you have no microphone.
+
+| You say | Third Eye does |
+| --- | --- |
+| "English" / "Hindi" / "தமிழ்" / "বাংলা" | Sets the language on first launch. |
+| "Third Eye, start walking" / "चलना शुरू करो" | Turns on the camera and starts hazard alerts. |
+| *(automatic)* | "Stop. Scooter from right." (urgent, with a beep, interrupts other speech) or "Person ahead." (caution). The same alert isn't repeated within 10 s unless it gets closer. |
+| "What's in front of me?" / "aage kya hai" / "munnadi enna irukku" | Describes the scene in one or two sentences. |
+| "Read this sign" / "Which bus is this?" / "कौन सी बस है" | Reads bus numbers, signs and labels. Needs the API key. |
+| "Take me to the chemist" / "मंदिर ले चलो" | Offers a route ("Apollo Pharmacy, 300 metres away. Shall I start?"), then gives turn-by-turn directions. |
+| "Quiet" / "Alerts on" | Pauses or resumes non-urgent alerts. Urgent alerts always play. |
+| "Repeat" | Says the last message again. |
+| "Help" | Lists what you can say. |
+| "Change language" | Asks for the language again. |
+| "Stop" | Asks "Did you say stop walking?", then turns walking mode off. |
+
+### When things go wrong
+
+- **Noise:** if speech recognition confidence is low, it says "Sorry, it's noisy. Please say that again." After two failures, it suggests the earphone button or a tap. Hazard alerts keep running.
+- **Misheard commands:** state-changing actions (stop, navigate) are confirmed with yes/no in any of the four languages.
+- **Unknown requests:** "I didn't understand. Say 'help' to hear options."
+- **Camera covered or too dark** for 3 seconds: "I can't see. Check the camera isn't covered by your pocket."
+- **No internet:** hazard alerts keep working on the phone. It says what it can't do, retries every 5 seconds, and says "I'm back" when it reconnects.
+- **It never says "safe" or "all clear".** With nothing detected it says "No vehicles seen right now. Check with your cane."
+
+## Test on a phone
+
+Mobile browsers only allow the camera on `https` (or `localhost`). To try it on an Android phone, expose the container over HTTPS, for example:
+
+```bash
+npx localtunnel --port 3000      # or: cloudflared tunnel --url http://localhost:3000
+```
+
+Open the printed `https://` link in Chrome on the phone.
+
+## How it works
+
+```
+Phone (Chrome)                                      Server (Node, Docker)
+─────────────────────────────────────────────       ──────────────────────────────
+Web Speech API  ── speech → intent (4 languages)
+Camera ─┬─ COCO-SSD (TensorFlow.js, on device)
+        │    every 0.6 s → hazard rules → spoken alert
+        └─ "what's ahead" / "read this" ── 1 JPEG ──▶  /api/describe → Claude vision
+                                           ◀── short sentence in your language
+SpeechSynthesis ◀── alerts, answers, directions
+```
+
+- **`public/js/i18n.js`**: every phrase in four languages, plus intent matching for commands, yes/no and language names across scripts.
+- **`public/js/hazards.js`**: on-device detection, left/ahead/right zones, approach detection from box growth, and the 10-second repeat rule.
+- **`public/js/voice.js`**: text-to-speech with urgent interruption and a beep, continuous speech recognition, and the earphone button as push-to-talk.
+- **`public/js/navigation.js`**: mocked routes to a chemist, bus stop, hospital, station, temple and market.
+- **`public/js/app.js`**: the voice flow, confirmations, noise handling, camera-blocked and offline handling.
+- **`server/index.js`**: static hosting plus `/api/describe`, which sends one frame to Claude and returns a sentence. Frames are held in memory for one request only.
+
+Run the logic tests with `npm install && npm test`.
+
+## Prototype limits
+
+- **Web app, not native:** the screen must stay on (the app requests a wake lock). A native Android build would run as a foreground service with the screen locked in a pocket.
+- **Detection coverage:** the on-device model (COCO-SSD) detects vehicles, people, animals and some street furniture. Open drains, potholes, steps, poles and low branches need a custom model. Today they are covered only by the cloud scene description.
+- **Mocked routes:** turn-by-turn directions are fixed routes spoken on a timer. A real build would use GPS and a maps API.
+- **Speech recognition:** it uses Chrome's built-in recognition, which needs internet. Offline, alerts still play but voice commands may not be heard.
+- **Not a cane replacement:** Third Eye works alongside the white cane, not instead of it.
+
+## License
+
+MIT
