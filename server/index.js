@@ -105,8 +105,31 @@ async function describeFrame({ image, mode, lang }) {
   return { text: text === "NO_TEXT" ? "" : text, noText: text === "NO_TEXT" };
 }
 
+// A public link must not let one visitor run up the vision bill.
+const RATE_LIMIT_PER_MINUTE = Number(process.env.RATE_LIMIT_PER_MINUTE) || 20;
+const requestCounts = new Map(); // ip → {count, windowStart}
+
+function rateLimited(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const ip = forwarded || req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const entry = requestCounts.get(ip);
+  if (!entry || now - entry.windowStart > 60_000) {
+    requestCounts.set(ip, { count: 1, windowStart: now });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > RATE_LIMIT_PER_MINUTE;
+}
+
+setInterval(() => {
+  const cutoff = Date.now() - 60_000;
+  for (const [ip, entry] of requestCounts) if (entry.windowStart < cutoff) requestCounts.delete(ip);
+}, 60_000).unref();
+
 async function handleDescribe(req, res) {
   if (!client) return sendJson(res, 503, { error: "key_not_set" });
+  if (rateLimited(req)) return sendJson(res, 429, { error: "rate_limited" });
   try {
     const body = await readJsonBody(req);
     const result = await describeFrame(body);
